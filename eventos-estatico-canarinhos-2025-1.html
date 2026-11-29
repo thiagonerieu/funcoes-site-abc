@@ -1,31 +1,7 @@
-<!--
-  EVENTOS DA ABC — versão estática (só HTML e CSS, sem JavaScript).
-  Bloco para colar em um widget "HTML" do Elementor.
-
-  COMO ADICIONAR UM EVENTO
-    Copie um bloco <div class="evento-row"> ... </div> inteiro, cole abaixo dos outros
-    e troque os textos. Nada mais precisa mudar.
-
-  O QUE VOCÊ DIGITA À MÃO EM CADA EVENTO
-    - dia-mes ........ dia/mês, com dois dígitos (ex.: 07/11)
-    - dia-semana ..... dia da semana em maiúsculas com ponto: DOM. SEG. TER. QUA. QUI. SEX. SÁB.
-    - evento-titulo .. nome do evento
-    - evento-organizador, evento-descricao e evento-meta (hora • local)
-    Se um desses campos não se aplica, apague a linha inteira dele.
-
-  DICAS DE TEXTO
-    - Negrito dentro da descrição: <strong>Ingressos: 10€</strong>
-    - Quebra de linha dentro da descrição: <br>
-    - Para escrever "&" use &amp;
-    - Para criar outro grupo (ex.: "OUTROS EVENTOS"), copie a linha do <h2 class="divisor-titulo">
-      e coloque os eventos desse grupo logo abaixo dela.
--->
-
 <section class="eventos-lista">
 
   <h2 class="divisor-titulo"><span>eventos realizados</span></h2>
 
-  <!-- ============ EVENTO ============ -->
   <div class="evento-row">
     <div class="data-badge">
       <div class="dia-mes">29/03</div>
@@ -38,7 +14,6 @@
     </div>
   </div>
 
-  <!-- ============ EVENTO ============ -->
   <div class="evento-row">
     <div class="data-badge">
       <div class="dia-mes">24/05</div>
@@ -51,7 +26,6 @@
     </div>
   </div>
 
-  <!-- ============ EVENTO ============ -->
   <div class="evento-row">
     <div class="data-badge">
       <div class="dia-mes">24/05</div>
@@ -66,15 +40,9 @@
 
 </section>
 
-
-<!-- ===================================================================== -->
-<!-- ESTILOS — mesmas cores, fontes e medidas da página de agenda.          -->
-<!-- Todo seletor começa com ".eventos-lista" para vencer o tema/Elementor. -->
-<!-- ===================================================================== -->
 <style>
-/* ---------- Variáveis e base ---------- */
 .eventos-lista {
-  --fundo: #fff;           /* cor de fundo da seção: o título "corta" a linha com ela */
+  --fundo: #fff;
   --verde-titulo: #03A63C;
   --verde-escuro: #04370D;
   --amarelo: #ffd60a;
@@ -94,7 +62,6 @@
   box-sizing: inherit;
 }
 
-/* ---------- Título do grupo (linha atrás do texto) ---------- */
 .eventos-lista .divisor-titulo {
   position: relative;
   margin: 35px 0 20px;
@@ -126,7 +93,6 @@
   color: #000;
 }
 
-/* ---------- Evento ---------- */
 .eventos-lista .evento-row {
   display: grid;
   grid-template-columns: 80px 2fr;
@@ -136,7 +102,6 @@
   border-bottom: 1px dashed var(--linha);
 }
 
-/* Selo amarelo com dia/mês e dia da semana */
 .eventos-lista .data-badge {
   display: flex;
   flex-direction: column;
@@ -165,7 +130,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  min-width: 0; /* deixa textos longos quebrarem em vez de estourar a largura */
+  min-width: 0;
 }
 
 .eventos-lista .evento-titulo {
