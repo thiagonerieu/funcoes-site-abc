@@ -1,31 +1,5 @@
-<!--
-  PRÓXIMOS EVENTOS (página inicial) — bloco para colar em um widget "HTML" do Elementor.
-
-  Mostra os 3 próximos eventos da planilha da agenda da ABC. Eventos passados somem sozinhos.
-  Usa o mesmo visual e os mesmos nomes de classe da página de agenda (.evento-row,
-  .data-badge, .evento-titulo...), todos dentro do contêiner ".eventos-home".
-
-  Ordem do arquivo:
-    1. Dependência (PapaParse)
-    2. Estrutura (HTML)
-    3. Estilos (CSS)
-    4. Lógica (JavaScript)
-
-  O que editar no dia a dia: só a seção "1. CONFIGURAÇÃO" do JavaScript.
--->
-
-
-<!-- ===================================================================== -->
-<!-- 1. DEPENDÊNCIA                                                         -->
-<!-- ===================================================================== -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 
-
-<!-- ===================================================================== -->
-<!-- 2. ESTRUTURA (HTML)                                                    -->
-<!--    Se a página inicial já tem um título de seção feito no Elementor,    -->
-<!--    apague a linha do <h2>.                                             -->
-<!-- ===================================================================== -->
 <section class="eventos-home">
   <h2 class="divisor-titulo"><span>PRÓXIMOS EVENTOS</span></h2>
   <div id="eventos-home-lista" aria-live="polite">
@@ -33,16 +7,9 @@
   </div>
 </section>
 
-
-<!-- ===================================================================== -->
-<!-- 3. ESTILOS (CSS)                                                       -->
-<!--    Todo seletor começa com ".eventos-home" para vencer os estilos do   -->
-<!--    tema e do Elementor (h2, h3, p...).                                 -->
-<!-- ===================================================================== -->
 <style>
-/* ---------- Variáveis e base (mesmas cores da página de agenda) ---------- */
 .eventos-home {
-  --fundo: #fff;           /* cor de fundo da seção: o título "corta" a linha com ela */
+  --fundo: #fff;
   --verde-titulo: #03A63C;
   --verde-escuro: #04370D;
   --amarelo: #ffd60a;
@@ -62,7 +29,6 @@
   box-sizing: inherit;
 }
 
-/* ---------- Título da seção (linha atrás do texto) ---------- */
 .eventos-home .divisor-titulo {
   position: relative;
   margin: 25px 0 10px;
@@ -94,7 +60,6 @@
   color: #000;
 }
 
-/* ---------- Evento ---------- */
 .eventos-home .evento-row {
   display: grid;
   grid-template-columns: 80px 2fr;
@@ -108,7 +73,6 @@
   border-bottom: 0;
 }
 
-/* Selo amarelo com dia/mês e dia da semana */
 .eventos-home .data-badge {
   display: flex;
   flex-direction: column;
@@ -137,7 +101,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  min-width: 0; /* deixa textos longos quebrarem em vez de estourar a largura */
+  min-width: 0;
 }
 
 .eventos-home .evento-titulo {
@@ -162,7 +126,7 @@
   margin: 4px 0;
   font-size: 0.95rem;
   color: var(--texto);
-  white-space: pre-line; /* respeita quebras de linha digitadas na planilha */
+  white-space: pre-line;
 }
 
 .eventos-home .evento-meta {
@@ -171,7 +135,6 @@
   color: #000;
 }
 
-/* ---------- Mensagens (carregando, vazio, erro) ---------- */
 .eventos-home .evento-msg {
   margin: 0;
   padding: 10px 0;
@@ -186,51 +149,28 @@
 }
 </style>
 
-
-<!-- ===================================================================== -->
-<!-- 4. LÓGICA (JavaScript)                                                 -->
-<!-- ===================================================================== -->
 <script>
 (function () {
   "use strict";
 
-  /* =====================================================================
-     1. CONFIGURAÇÃO — o que você pode precisar editar
-     ===================================================================== */
-
-  // Link CSV da planilha da ABC (o mesmo da página de agenda).
   const URL_PLANILHA =
     "https://docs.google.com/spreadsheets/d/e/2PACX-1vRvm6U8oiWsjfzRCs9lR5G4O-me3mVl8Q6p0r_H6ZdaZLWul9B6MyYtFTphFry_UducYxWkoP2rjC9H/pub?gid=1425078290&single=true&output=csv";
 
-  // Quantos eventos aparecem na página inicial.
   const QUANTIDADE = 3;
 
-  // Posição de cada coluna na planilha (a primeira coluna é 0) — igual à página de agenda.
   const COLUNA = { data: 0, hora: 1, organizador: 2, nome: 3, local: 4, descricao: 5 };
 
   const DIAS_SEMANA = ["DOM.", "SEG.", "TER.", "QUA.", "QUI.", "SEX.", "SÁB."];
 
-
-  /* =====================================================================
-     2. FUNÇÕES AUXILIARES (texto, segurança, datas)
-     ===================================================================== */
-
-  // Impede que HTML digitado na planilha seja executado na página (proteção contra XSS).
-  // TODO texto vindo da planilha deve passar por aqui antes de entrar no HTML.
   function esc(texto) {
     const substituicoes = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
     return (texto || "").replace(/[&<>"']/g, caractere => substituicoes[caractere]);
   }
 
-  // Escapa o texto e depois transforma **trecho** em negrito.
-  // Na planilha, escreva "**Ingressos: 10€**" para destacar uma parte da descrição.
   function comNegrito(texto) {
     return esc(texto).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
   }
 
-  // "21/11/2026" (dia/mês/ano) -> Date. Datas inexistentes (31/02/2026) e textos
-  // que não são data (como o cabeçalho "Data") -> null.
-  // new Date("21/11/2026") sozinho NÃO serve: o navegador leria como mês/dia/ano.
   function lerData(texto) {
     const partes = (texto || "").trim().split("/").map(Number);
     if (partes.length !== 3) return null;
@@ -240,7 +180,6 @@
     return valida ? data : null;
   }
 
-  // "16:00" -> 960 (minutos), só para desempatar eventos do mesmo dia. Texto livre -> 0.
   function minutosDaHora(texto) {
     const encontrado = (texto || "").match(/^(\d{1,2})\s*[:h]\s*(\d{2})$/i);
     return encontrado ? Number(encontrado[1]) * 60 + Number(encontrado[2]) : 0;
@@ -248,13 +187,7 @@
 
   const doisDigitos = numero => String(numero).padStart(2, "0");
 
-
-  /* =====================================================================
-     3. MONTAGEM DO HTML (cartão do evento)
-     ===================================================================== */
-
   function montarCartao(evento) {
-    // "18:00 • Samba Résille" (se faltar hora ou local, some o "•")
     const detalhes = [evento.hora, evento.local].filter(Boolean).join(" • ");
 
     return [
@@ -273,11 +206,6 @@
     ].join("\n");
   }
 
-
-  /* =====================================================================
-     4. TELA
-     ===================================================================== */
-
   const elementoLista = document.getElementById("eventos-home-lista");
 
   function mostrarMensagem(mensagem) {
@@ -292,12 +220,6 @@
     }
   }
 
-
-  /* =====================================================================
-     5. DADOS (ler a planilha, escolher os próximos eventos)
-     ===================================================================== */
-
-  // Uma linha da planilha (lista de células) -> objeto com nomes de campo
   function linhaParaEvento(linha) {
     const celula = indice => (linha[indice] || "").trim();
     return {
@@ -312,10 +234,8 @@
 
   function processarPlanilha(csv) {
     const hoje = new Date();
-    hoje.setHours(0, 0, 0, 0); // evento de hoje ainda conta como "próximo"
+    hoje.setHours(0, 0, 0, 0);
 
-    // header: false -> lê por posição de coluna; a linha de cabeçalho cai fora porque
-    // "Data" não é uma data válida (o mesmo vale para linhas vazias ou sem nome).
     const eventos = Papa.parse(csv, { header: false, skipEmptyLines: "greedy" }).data
       .map(linhaParaEvento)
       .filter(evento => evento.nome && evento.data && evento.data >= hoje)
@@ -340,10 +260,6 @@
       .catch(() => mostrarMensagem("Não foi possível carregar os eventos. Tente novamente em instantes."));
   }
 
-
-  /* =====================================================================
-     6. INÍCIO
-     ===================================================================== */
   carregarPlanilha();
 })();
 </script>
