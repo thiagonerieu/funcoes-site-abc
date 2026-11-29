@@ -1,0 +1,305 @@
+<div class="agenda-wrapper">
+
+  <div class="tabs-agenda">
+    <button class="tab-btn active" onclick="switchTab('proximos')">Próximos eventos</button>
+    <button class="tab-btn" onclick="switchTab('passados')">Eventos passados</button>
+  </div>
+
+  <div id="conteudo-proximos" class="tab-content active">
+    <div class="divisor-titulo"><span>EVENTOS DA ABC</span></div>
+    <div id="abc-proximos-list"></div>
+
+    <div class="divisor-titulo"><span>OUTROS EVENTOS</span></div>
+    <div id="outros-proximos-list"></div>
+  </div>
+
+  <div id="conteudo-passados" class="tab-content">
+    <div class="divisor-titulo"><span>EVENTOS DA ABC PASSADOS</span></div>
+    <div id="abc-passados-list"></div>
+
+    <div class="divisor-titulo"><span>OUTROS EVENTOS PASSADOS</span></div>
+    <div id="outros-passados-list"></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+
+<style>
+  .agenda-wrapper {
+    font-family: 'Montserrat', sans-serif;
+    max-width: 1024px;
+    margin: 0 auto;
+    padding: 10px;
+  }
+  
+  .tabs-agenda {
+    display: flex;
+    gap: 2px;
+    border-bottom: 1px solid #04370D;
+    margin-bottom: 30px;
+  }
+  
+  .tab-btn { 
+    padding: 10px 20px;
+    border: 1px solid #04370D;
+    border-bottom: 0px;
+    background: white;
+    color: #04370D;
+    font-weight: bold;
+    font-size: 1rem;
+    border-radius: 8px 8px 0 0;
+    cursor: pointer;
+  }
+  
+  .tab-btn.active {
+    background: #04370D;
+    color: white;
+  }
+  
+  .tab-btn:hover {
+    background: #E0EFE0;
+    color: black;
+  }
+
+  .tab-btn.active:hover {
+    background: #04370D;
+    color: white;
+  }
+
+  .tab-content {
+    display: none;
+  }
+  
+  .tab-content.active {
+    display: block;
+  }
+  
+  .divisor-titulo {
+    text-align: center;
+    position: relative;
+    margin: 35px 0 20px 0;
+  }
+  
+  .divisor-titulo::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: #000;
+    z-index: 1;
+  }
+  
+  .divisor-titulo span {
+    background: #fff;
+    padding: 0 15px;
+    position: relative;
+    z-index: 2;
+    font-family: 'Doublebass Regular', sans-serif;
+    font-size: 1.8rem;
+    color: #000;
+  }
+  
+  .evento-row {
+    display: grid;
+    grid-template-columns: 80px 2fr;
+    gap: 20px;
+    padding: 20px 0;
+    border-bottom: 1px dashed #ccc;
+    align-items: start;
+  }
+  
+  .data-badge {
+    background: #ffd60a;
+    color: #000;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    font-weight: bold;
+  }
+  
+  .data-badge .dia-mes {
+    font-size: 1.4rem;
+    line-height: 1.2;
+  }
+  
+  .data-badge .dia-semana {
+    font-size: 1rem;
+    margin-top: 4px;
+    text-transform: uppercase;
+  }
+  
+  .evento-info {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  
+  .evento-titulo {
+    font-size: 1.25rem;
+    font-weight: bold;
+    color: #03A63C;
+    margin: 0;
+  }
+  
+  .abc-event .evento-titulo {
+    color: #03A63C;
+  }
+  
+  .evento-organizador {
+    font-size: 0.95rem;
+    font-weight: bold;
+    color: #04370D;
+  }
+  
+  .evento-descricao {
+    font-size: 0.95rem;
+    color: #333;
+    margin: 4px 0;
+  }
+  
+  .evento-meta {
+    font-size: 0.9rem;
+    font-weight: bold;
+    color: #000;
+  }
+  
+  @media (max-width: 768px) {
+    .agenda-wrapper {
+      max-width: 768px;
+    }
+
+    .tab-btn { 
+      font-size: 1rem;
+    }
+
+    .divisor-titulo span {
+      font-size: 1.4rem;
+    }
+  }
+
+  @media (max-width: 425px) {
+    .agenda-wrapper {
+      min-width: 320px;
+      max-width: 425px;
+    }
+
+    .tab-btn { 
+      font-size: 0.8rem;
+    }
+  }
+</style>
+
+<script>
+const CSV_ABC = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRvm6U8oiWsjfzRCs9lR5G4O-me3mVl8Q6p0r_H6ZdaZLWul9B6MyYtFTphFry_UducYxWkoP2rjC9H/pub?gid=1425078290&single=true&output=csv";
+
+const CSV_OUTROS = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQwNWDEN5BwF9cw4TT67fWX8Pum_QSPmQQWERx4XjYcKzoaPT18z5Z63yaNzZ2f_NyOnFR9V8fNBrqY/pub?gid=1666069773&single=true&output=csv";
+
+function switchTab(tabName) {
+  document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+  if(tabName === 'proximos') {
+    document.querySelector("button[onclick*='proximos']").classList.add('active');
+    document.getElementById('conteudo-proximos').classList.add('active');
+  } else {
+    document.querySelector("button[onclick*='passados']").classList.add('active');
+    document.getElementById('conteudo-passados').classList.add('active');
+  }
+}
+
+function extrairDetalhesData(dataStr) {
+  if(!dataStr) return { diaMes: "--/--", semana: "---", timestamp: 0 };
+  const partes = dataStr.trim().split('/');
+  if(partes.length < 3) return { diaMes: dataStr, semana: "---", timestamp: 0 };
+  
+  const dataObj = new Date(partes[2], partes[1] - 1, partes[0]);
+  const diasSemana = ["DOM.", "SEG.", "TER.", "QUA.", "QUI.", "SEX.", "SÁB."];
+  
+  return {
+    diaMes: `${partes[0]}/${partes[1]}`,
+    semana: diasSemana[dataObj.getDay()] || "---",
+    timestamp: dataObj.getTime()
+  };
+}
+
+function processarEExibir(linhasArr, containerProximosId, containerPassadosId, isAbc) {
+  const containerProximos = document.getElementById(containerProximosId);
+  const containerPassados = document.getElementById(containerPassadosId);
+  
+  if(linhasArr.length > 0 && isNaN(parseInt(linhasArr[0][0]))) {
+    linhasArr.shift();
+  }
+
+  const hoje = new Date();
+  hoje.setHours(0,0,0,0);
+  
+  let htmlProximos = "";
+  let htmlPassados = "";
+
+  linhasArr.sort((a, b) => extrairDetalhesData(a[0]).timestamp - extrairDetalhesData(b[0]).timestamp);
+
+  linhasArr.forEach(linha => {
+    const dataEv = linha[0];
+    const horaEv = linha[1];
+    const organizadorEv = linha[2];
+    const nomeEv = linha[3];
+    const localEv = linha[4];
+    const descricaoEv = linha[5];
+
+    if(!nomeEv || nomeEv.trim() === "") return;
+    
+    const infoData = extrairDetalhesData(dataEv);
+    const classeAbc = isAbc ? "abc-event" : "";
+    
+    const cardHtml = `
+      <div class="evento-row ${classeAbc}">
+        <div class="data-badge">
+          <div class="dia-mes">${infoData.diaMes}</div>
+          <div class="data-badge-semana dia-semana">${infoData.semana}</div>
+        </div>
+        <div class="evento-info">
+          <h4 class="evento-titulo">${nomeEv}</h4>
+          <div class="evento-organizador">${organizadorEv || ''}</div>
+          <p class="evento-descricao">${descricaoEv || ''}</p>
+          <div class="evento-meta">${horaEv || ''} • ${localEv || ''}</div>
+        </div>
+      </div>
+    `;
+
+    if (infoData.timestamp >= hoje.getTime()) {
+      htmlProximos += cardHtml;
+    } else {
+      htmlPassados = cardHtml + htmlPassados; 
+    }
+  });
+
+  containerProximos.innerHTML = htmlProximos || "<p style='color:#666; font-style:italic; padding:10px 0;'>Nenhum evento agendado.</p>";
+  containerPassados.innerHTML = htmlPassados || "<p style='color:#666; font-style:italic; padding:10px 0;'>Nenhum evento registrado.</p>";
+}
+
+document.addEventListener("DOMContentLoaded", function() {
+  Papa.parse(CSV_ABC, {
+    download: true,
+    header: false,
+    skipEmptyLines: true,
+    complete: function(res) {
+      processarEExibir(res.data, 'abc-proximos-list', 'abc-passados-list', true);
+    },
+    error: function(err) { console.error("Erro na planilha ABC:", err); }
+  });
+
+  Papa.parse(CSV_OUTROS, {
+    download: true,
+    header: false,
+    skipEmptyLines: true,
+    complete: function(res) {
+      processarEExibir(res.data, 'outros-proximos-list', 'outros-passados-list', false);
+    },
+    error: function(err) { console.error("Erro na planilha Outros:", err); }
+  });
+});
+</script>
