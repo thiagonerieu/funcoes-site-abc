@@ -1,33 +1,10 @@
-<!--
-  CLASSIFICADOS — bloco para colar em um widget "HTML" do Elementor.
-
-  Ordem do arquivo:
-    1. Dependências (fonte Montserrat + PapaParse)
-    2. Estrutura (HTML)
-    3. Estilos (CSS)
-    4. Lógica (JavaScript)
-
-  O que editar no dia a dia: só a seção "1. CONFIGURAÇÃO" do JavaScript.
--->
-
-
-<!-- ===================================================================== -->
-<!-- 1. DEPENDÊNCIAS                                                        -->
-<!--    Se o tema já carrega a Montserrat, pode apagar as 3 linhas de fonte. -->
-<!-- ===================================================================== -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;800&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 
-
-<!-- ===================================================================== -->
-<!-- 2. ESTRUTURA (HTML)                                                    -->
-<!--    O menu e os cartões são gerados pelo JavaScript.                    -->
-<!-- ===================================================================== -->
 <div class="cl">
 
-  <!-- Ícones (invisíveis; reaproveitados pelo JavaScript com <use>) -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
     <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></symbol>
@@ -46,14 +23,7 @@
 
 </div>
 
-
-<!-- ===================================================================== -->
-<!-- 3. ESTILOS (CSS)                                                       -->
-<!--    Todo seletor começa com ".cl" para vencer os estilos do tema e do   -->
-<!--    Elementor (que usam seletores como h3, button, a).                  -->
-<!-- ===================================================================== -->
 <style>
-/* ---------- Variáveis e base ---------- */
 .cl {
   --verde: #0f9d4a;
   --tinta: #1a1a1a;
@@ -73,7 +43,6 @@
   box-sizing: inherit;
 }
 
-/* ---------- Menu de categorias ---------- */
 .cl .cl-nav {
   display: flex;
   flex-wrap: wrap;
@@ -97,7 +66,6 @@
   cursor: pointer;
 }
 
-/* Bolinha separando os itens do menu */
 .cl .cl-nav button + button::before {
   content: "•";
   display: inline-block;
@@ -105,7 +73,6 @@
   text-decoration: none;
 }
 
-/* Anula o rosa/fundo que alguns temas aplicam em botões no hover/foco */
 .cl .cl-nav button:hover,
 .cl .cl-nav button:focus {
   background: none;
@@ -123,7 +90,6 @@
   outline-offset: 3px;
 }
 
-/* ---------- Título da categoria (com linhas dos dois lados) ---------- */
 .cl .cl-titulo {
   display: flex;
   align-items: center;
@@ -146,7 +112,6 @@
   background: var(--tinta);
 }
 
-/* ---------- Anúncio (cartão) ---------- */
 .cl .cl-card {
   margin: 0 0 22px;
   padding-bottom: 22px;
@@ -178,7 +143,7 @@
   margin: 0 0 12px;
   font-size: .85rem;
   line-height: 1.5;
-  white-space: pre-line; /* respeita quebras de linha digitadas na planilha */
+  white-space: pre-line;
 }
 
 .cl .cl-local {
@@ -195,7 +160,6 @@
   overflow-wrap: anywhere;
 }
 
-/* ---------- Contatos: coluna 1 = contato direto, coluna 2 = redes ---------- */
 .cl .cl-contatos {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -212,7 +176,6 @@
   list-style: none;
 }
 
-/* Se só existir uma das colunas, ela ocupa a largura toda */
 .cl .cl-col:only-child {
   grid-column: 1 / -1;
 }
@@ -233,7 +196,6 @@
   text-decoration: underline;
 }
 
-/* ---------- Ícones ---------- */
 .cl .cl-ico {
   flex: none;
   width: 1.15em;
@@ -245,14 +207,12 @@
   stroke-linejoin: round;
 }
 
-/* ---------- Mensagens (carregando, vazio, erro) ---------- */
 .cl .cl-msg {
   margin: 24px 0;
   font-size: .9rem;
   text-align: center;
 }
 
-/* ---------- Telas largas: lista em 2 colunas ---------- */
 @media (min-width: 768px) {
   .cl {
     max-width: 1024px;
@@ -265,47 +225,30 @@
     row-gap: 22px;
   }
 
-  /* O espaçamento passa a vir do grid */
   .cl .cl-card {
     margin: 0;
   }
 
-  /* Sem linha tracejada na última linha da grade:
-     o último cartão e, quando o total é par, o penúltimo (que está ao lado dele) */
   .cl .cl-card:last-child,
   .cl .cl-card:nth-child(odd):nth-last-child(2) {
     border-bottom: 0;
   }
 
-  /* "Carregando…", "Ainda não há anúncios" e erros ocupam a largura toda */
   .cl .cl-msg {
     grid-column: 1 / -1;
   }
 }
 </style>
 
-
-<!-- ===================================================================== -->
-<!-- 4. LÓGICA (JavaScript)                                                 -->
-<!-- ===================================================================== -->
 <script>
 (function () {
   "use strict";
 
-  /* =====================================================================
-      1. CONFIGURAÇÃO — o que você pode precisar editar
-     ===================================================================== */
-
-  // Link CSV da planilha publicada (Arquivo > Compartilhar > Publicar na Web > CSV).
   const URL_PLANILHA =
     "https://docs.google.com/spreadsheets/d/e/2PACX-1vRxokIknZcwhP0qEwH1MWO4_a6cRZz68nKlr7I_F0LV_o8kBLutHO33mCx9oRSq2-XOMUWM4Orrrwh2/pub?gid=1206271403&single=true&output=csv";
 
-  // Código do país usado quando o número vem no formato local (06 12 34 56 78).
-  // Números que começam com "+" (ex.: +55 11 ...) nunca são alterados.
   const CODIGO_PAIS_PADRAO = "33";
 
-  // Ordem do menu. "chaves" são os jeitos aceitos de escrever a categoria na planilha
-  // (já sem acento, maiúsculas, espaços ou barras: "Saúde/Beleza" vira "saudebeleza").
   const CATEGORIAS = [
     { nome: "Cursos e Oficinas", chaves: ["cursoseoficinas", "cursosoficinas", "cursos"] },
     { nome: "Gastronomia",       chaves: ["gastronomia"] },
@@ -313,9 +256,6 @@
     { nome: "Serviços",          chaves: ["servicos", "servico"] }
   ];
 
-  // Como reconhecer cada coluna: basta o cabeçalho COMEÇAR com um dos textos de "comeca"
-  // (sem acento/maiúsculas/espaços). Assim "Whatsapp de divulgação do produto..." é
-  // reconhecido como "whatsapp" mesmo com o texto longo do Google Forms.
   const COLUNAS = [
     { campo: "categoria", comeca: ["categoria"] },
     { campo: "nome",      comeca: ["nomedoservico", "nome"] },
@@ -331,22 +271,14 @@
     { campo: "facebook",  comeca: ["facebook"] },
     { campo: "youtube",   comeca: ["youtube"] },
     { campo: "outras",    comeca: ["outrasredes"] },
-    { campo: "ativo",     comeca: ["ativo"] } // opcional: "Não" esconde o anúncio
-  ];
+    { campo: "ativo",     comeca: ["ativo"] }
 
-  // Redes sociais: como montar o link a partir de "@usuario" e qual domínio é o "certo".
   const REDES_SOCIAIS = [
     { campo: "instagram", icone: "instagram", base: "https://instagram.com/", prefixo: "@", dominios: ["instagram.com"] },
     { campo: "facebook",  icone: "facebook",  base: "https://facebook.com/",  prefixo: "/", dominios: ["facebook.com", "fb.com"] },
     { campo: "youtube",   icone: "youtube",   base: "https://youtube.com/@",  prefixo: "@", dominios: ["youtube.com", "youtu.be"] }
   ];
 
-
-  /* =====================================================================
-     2. FUNÇÕES AUXILIARES (texto, segurança, sorteio)
-     ===================================================================== */
-
-  // "Saúde/Beleza" -> "saudebeleza"
   function normalizar(texto) {
     return (texto || "")
       .normalize("NFD")
@@ -355,14 +287,11 @@
       .replace(/[^a-z0-9]/g, "");
   }
 
-  // Impede que HTML digitado na planilha seja executado na página (proteção contra XSS).
-  // TODO texto vindo da planilha deve passar por aqui antes de entrar no HTML.
   function esc(texto) {
     const substituicoes = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
     return (texto || "").replace(/[&<>"']/g, caractere => substituicoes[caractere]);
   }
 
-  // Sorteio uniforme (Fisher-Yates). Devolve uma cópia embaralhada.
   function embaralhar(lista) {
     const copia = [...lista];
     for (let i = copia.length - 1; i > 0; i--) {
@@ -372,8 +301,6 @@
     return copia;
   }
 
-  // "www.site.com/x" ou "https://site.com/x" -> URL completa e segura. Qualquer outra coisa -> "".
-  // Só aceita http/https (bloqueia "javascript:" e similares) e nunca trata e-mails como URL.
   function normalizarUrl(texto) {
     let url = (texto || "").trim();
     if (!url || /\s/.test(url)) return "";
@@ -392,20 +319,16 @@
     }
   }
 
-  // "https://www.instagram.com/x" -> "instagram.com"
   function dominioDe(url) {
     return new URL(url).hostname.replace(/^www\./, "");
   }
 
-  // Telefone -> número internacional só com dígitos (para wa.me e tel:). Se inválido, "".
-  //   "06 12 34 56 78" -> "33612345678"     "+33 (0)6 12 34 56 78" -> "33612345678"
   function numeroInternacional(texto) {
     const original = (texto || "").trim();
-    let digitos = original.replace(/\D/g, ""); // só os dígitos
+    let digitos = original.replace(/\D/g, "");
     if (digitos.length < 8) return "";
 
     if (original.startsWith("+")) {
-      // "+33 (0)6..." -> remove o zero que sobra depois do código do país
       if (digitos.startsWith(CODIGO_PAIS_PADRAO + "0")) {
         digitos = CODIGO_PAIS_PADRAO + digitos.slice(CODIGO_PAIS_PADRAO.length + 1);
       }
@@ -416,39 +339,29 @@
     return digitos;
   }
 
-
-  /* =====================================================================
-     3. MONTAGEM DO HTML (ícones, links, contatos, cartão)
-     ===================================================================== */
-
   function icone(id) {
     return '<svg class="cl-ico" aria-hidden="true"><use href="#i-' + id + '"/></svg>';
   }
 
-  // <li> com link. "externo" abre em nova aba (usado em sites e redes, não em mailto/tel).
   function itemLink(href, idIcone, rotulo, externo = true) {
     const alvo = externo ? ' target="_blank" rel="noopener noreferrer"' : "";
     return '<li><a href="' + esc(href) + '"' + alvo + ">" + icone(idIcone) + "<span>" + esc(rotulo) + "</span></a></li>";
   }
 
-  // <li> sem link (quando o texto digitado não dá para transformar em link)
   function itemTexto(idIcone, texto) {
     return '<li><span class="cl-txt">' + icone(idIcone) + "<span>" + esc(texto) + "</span></span></li>";
   }
 
-  // "https://instagram.com/lili.jlt/" -> "@lili.jlt"   (prefixo: "@", "/" ...)
   function rotuloDoPerfil(url, prefixo) {
-    const caminho = new URL(url).pathname.split("/").filter(Boolean); // remove as barras vazias do começo/fim
+    const caminho = new URL(url).pathname.split("/").filter(Boolean);
     const ultimo = decodeURIComponent(caminho[caminho.length - 1] || "");
     if (!ultimo) return dominioDe(url);
-    return ultimo.startsWith("@") ? ultimo : prefixo + ultimo; // "@usuario" ou "/pagina"
+    return ultimo.startsWith("@") ? ultimo : prefixo + ultimo;
   }
 
-  // Converte o texto de uma célula de rede social em itens da lista.
-  // Aceita: "@usuario", "usuario", "/pagina", links completos e várias entradas juntas.
-  // Texto que não dá para interpretar (ex.: "Nico Nambuco") aparece sem link.
+
   function itensDeRede(texto, rede) {
-    const limpo = (texto || "").replace(/@\s+/g, "@").trim(); // "@ nome" -> "@nome"
+    const limpo = (texto || "").replace(/@\s+/g, "@").trim();
     if (!limpo) return [];
 
     const partes = limpo.split(/[\s,;]+/);
@@ -459,7 +372,6 @@
       const url = pareceLink ? normalizarUrl(parte) : "";
 
       if (url) {
-        // Link de outro site na coluna errada (ex.: LinkedIn em "Instagram") vira link genérico
         const eDaRede = rede.dominios.some(dominio => dominioDe(url).endsWith(dominio));
         itens.push(eDaRede
           ? itemLink(url, rede.icone, rotuloDoPerfil(url, rede.prefixo))
@@ -478,18 +390,15 @@
     return itens.length ? itens : [itemTexto(rede.icone, limpo)];
   }
 
-  // Um item de "site" ou de "outras redes": link se for endereço, texto se não for
   function itemSiteOuTexto(texto) {
     const url = normalizarUrl(texto);
     return url ? itemLink(url, "link", dominioDe(url)) : itemTexto("link", texto);
   }
 
-  // Bloco de contatos: coluna 1 = contato direto, coluna 2 = site e redes.
   function montarContatos(anuncio) {
     const diretos = [];
     const redes = [];
 
-    // --- Coluna 1: e-mail, WhatsApp, telefone
     if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(anuncio.email)) {
       diretos.push(itemLink("mailto:" + anuncio.email, "mail", anuncio.email, false));
     }
@@ -500,14 +409,12 @@
     const telefone = numeroInternacional(anuncio.telefone);
     if (telefone) diretos.push(itemLink("tel:+" + telefone, "phone", anuncio.telefone, false));
 
-    // --- Coluna 2: site, redes sociais, outras redes
     if (anuncio.site) redes.push(itemSiteOuTexto(anuncio.site));
 
     REDES_SOCIAIS.forEach(rede => {
       redes.push(...itensDeRede(anuncio[rede.campo], rede));
     });
 
-    // "Outras redes": separe várias entradas com ponto e vírgula ou quebra de linha
     anuncio.outras.split(/[;\n]+/).map(item => item.trim()).filter(Boolean).forEach(item => {
       redes.push(itemSiteOuTexto(item));
     });
@@ -517,7 +424,6 @@
     return html ? '<div class="cl-contatos">' + html + "</div>" : "";
   }
 
-  // Um anúncio completo
   function montarCartao(anuncio) {
     return [
       '<article class="cl-card">',
@@ -530,16 +436,11 @@
     ].join("\n");
   }
 
-
-  /* =====================================================================
-     4. TELA (menu e lista)
-     ===================================================================== */
-
   const elementoMenu   = document.getElementById("cl-nav");
   const elementoTitulo = document.getElementById("cl-titulo-texto");
   const elementoLista  = document.getElementById("cl-lista");
 
-  let anunciosPorCategoria = null; // null = ainda carregando
+  let anunciosPorCategoria = null;
   let categoriaAtual = 0;
 
   function mostrarCategoria(indice) {
@@ -550,8 +451,7 @@
     });
     elementoTitulo.textContent = CATEGORIAS[indice].nome;
 
-    if (anunciosPorCategoria === null) return; // dados ainda não chegaram
-
+    if (anunciosPorCategoria === null) return;
     const anuncios = anunciosPorCategoria[indice];
     elementoLista.innerHTML = anuncios.length
       ? anuncios.map(montarCartao).join("")
@@ -573,29 +473,22 @@
     elementoLista.innerHTML = '<p class="cl-msg">' + esc(mensagem) + "</p>";
   }
 
-
-  /* =====================================================================
-     5. DADOS (ler a planilha, filtrar e embaralhar)
-     ===================================================================== */
-
-  // Descobre a qual campo cada cabeçalho da planilha corresponde
   function campoDoCabecalho(cabecalho) {
     const normalizado = normalizar(cabecalho);
-    const coluna = COLUNAS.find(c => c.comeca.some(inicio => normalizado.startsWith(inicio))); // "categoria" ou "nome" ou "prestador" etc.
+    const coluna = COLUNAS.find(c => c.comeca.some(inicio => normalizado.startsWith(inicio)));
     return coluna ? coluna.campo : normalizado;
   }
 
-  // Garante que todo campo é texto e sem espaços sobrando nas pontas
   function limparLinha(linha) {
     const limpa = {};
     COLUNAS.forEach(coluna => {
       const valor = linha[coluna.campo];
-      limpa[coluna.campo] = typeof valor === "string" ? valor.trim() : ""; // undefined ou null vira ""
+      limpa[coluna.campo] = typeof valor === "string" ? valor.trim() : "";
     });
     return limpa;
   }
 
-  const OCULTAR = /^(nao|n|false|0)$/; // valores da coluna "Ativo" que escondem o anúncio
+  const OCULTAR = /^(nao|n|false|0)$/;
 
   function processarPlanilha(csv) {
     const linhas = Papa.parse(csv, {
@@ -604,12 +497,8 @@
       transformHeader: campoDoCabecalho
     }).data.map(limparLinha);
 
-    // Fica só quem tem nome e uma categoria válida (isso também descarta linhas vazias,
-    // cabeçalhos repetidos e a opção "Selecione a categoria" do formulário).
     const anuncios = linhas.filter(a => a.nome && !OCULTAR.test(normalizar(a.ativo)));
 
-    // Separa por categoria e sorteia UMA vez por carregamento da página
-    // (trocar de aba não reembaralha; recarregar a página, sim).
     anunciosPorCategoria = CATEGORIAS.map(categoria =>
       embaralhar(anuncios.filter(a => categoria.chaves.includes(normalizar(a.categoria))))
     );
@@ -631,10 +520,6 @@
       .catch(() => mostrarErro("Não foi possível carregar os anúncios. Tente novamente em instantes."));
   }
 
-
-  /* =====================================================================
-     6. INÍCIO
-     ===================================================================== */
   montarMenu();
   carregarPlanilha();
 })();
