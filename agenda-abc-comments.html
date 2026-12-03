@@ -1,0 +1,574 @@
+<!-- =====================================================================
+  AGENDA ABC — VERSION COMMENTÉE (pour étudier et préparer l'oral)
+
+  Repères :
+    [CP 3] = partie présentée dans la CP 3 (interfaces statiques : HTML + CSS)
+    [CP 4] = partie présentée dans la CP 4 (partie dynamique : JavaScript)
+
+  Organisation du fichier :
+    1. HTML       : la structure vide de l'agenda           [CP 3]
+    2. PapaParse  : la bibliothèque qui lit le fichier CSV  [CP 4]
+    3. CSS        : le style, mobile-first                  [CP 3]
+    4. JavaScript : récupère, trie et affiche les événements [CP 4]
+====================================================================== -->
+
+
+<!-- =====================================================================
+  1. HTML — [CP 3]
+  La page contient seulement des « boîtes » vides.
+  Le JavaScript va les remplir avec les événements.
+====================================================================== -->
+
+<!-- Conteneur principal de l'agenda -->
+<div class="agenda-wrapper">
+
+  <!-- Les deux onglets.
+      onclick="switchTab('...')" : au clic, on appelle la fonction JavaScript
+      switchTab() avec le nom de l'onglet choisi.
+      La classe « active » indique l'onglet ouvert au chargement. -->
+  <div class="tabs-agenda">
+    <button class="tab-btn active" onclick="switchTab('proximos')">Próximos eventos</button>
+    <button class="tab-btn" onclick="switchTab('passados')">Eventos passados</button>
+  </div>
+
+  <!-- Contenu de l'onglet « Próximos » (visible au départ grâce à « active ») -->
+  <div id="conteudo-proximos" class="tab-content active">
+    <div class="divisor-titulo"><span>EVENTOS DA ABC</span></div>
+    <!-- Boîte vide : le JS mettra ici les événements de l'ABC à venir -->
+    <div id="abc-proximos-list"></div>
+
+    <div class="divisor-titulo"><span>OUTROS EVENTOS</span></div>
+    <!-- Boîte vide : les événements des autres organisateurs à venir -->
+    <div id="outros-proximos-list"></div>
+  </div>
+
+  <!-- Contenu de l'onglet « Passados » (caché au départ : pas de classe « active ») -->
+  <div id="conteudo-passados" class="tab-content">
+    <div class="divisor-titulo"><span>EVENTOS DA ABC PASSADOS</span></div>
+    <div id="abc-passados-list"></div>
+
+    <div class="divisor-titulo"><span>OUTROS EVENTOS PASSADOS</span></div>
+    <div id="outros-passados-list"></div>
+  </div>
+</div>
+
+
+<!-- =====================================================================
+  2. BIBLIOTHÈQUE PAPAPARSE — [CP 4]
+  Chargée depuis un CDN (un serveur qui distribue des bibliothèques).
+  Elle télécharge un fichier CSV et le transforme en tableau JavaScript.
+  Pourquoi une bibliothèque ? Un CSV peut contenir des virgules, des
+  guillemets ou des retours à la ligne dans les descriptions : un code
+  fait à la main risquerait de mal couper les colonnes.
+====================================================================== -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+
+
+<style>
+  /* ===================================================================
+    3. CSS — [CP 3]
+    Approche MOBILE-FIRST :
+      - les styles « de base » (sans media query) sont pour le mobile ;
+      - les media queries (min-width) ajoutent des changements
+        seulement quand l'écran devient plus large.
+     =================================================================== */
+
+  /* =========================================================
+    BASE = MOBILE (jusqu'à 425px)
+     ========================================================= */
+
+  /* Conteneur général : centré, largeur maximale de 1024px */
+  .agenda-wrapper {
+    font-family: 'Montserrat', sans-serif;
+    max-width: 1024px;   /* ne dépasse jamais 1024px, même sur un grand écran */
+    margin: 0 auto;      /* « auto » à gauche et à droite = centré */
+    padding: 10px;
+  }
+
+  /* Barre des onglets : FLEXBOX place les boutons côte à côte */
+  .tabs-agenda {
+    display: flex;       /* les enfants (boutons) s'alignent en ligne */
+    gap: 2px;            /* petit espace entre les boutons */
+    border-bottom: 1px solid #04370D;   /* ligne sous les onglets */
+    margin-bottom: 30px;
+  }
+
+  /* Un bouton d'onglet (état normal) */
+  .tab-btn {
+    padding: 10px 20px;
+    border: 1px solid #04370D;
+    border-bottom: 0px;               /* pas de bordure en bas : l'onglet « touche » la ligne */
+    background: white;
+    color: #04370D;
+    font-weight: bold;
+    font-size: 0.8rem;                /* mobile : texte plus petit pour que les 2 onglets tiennent */
+    border-radius: 8px 8px 0 0;       /* coins arrondis seulement en haut */
+    cursor: pointer;                  /* curseur « main » au survol */
+  }
+
+  /* Onglet ouvert : fond vert foncé, texte blanc */
+  .tab-btn.active {
+    background: #04370D;
+    color: white;
+  }
+
+  /* Survol (hover) d'un onglet fermé : fond vert clair */
+  .tab-btn:hover {
+    background: #E0EFE0;
+    color: black;
+  }
+
+  /* L'onglet ouvert garde ses couleurs, même au survol */
+  .tab-btn.active:hover {
+    background: #04370D;
+    color: white;
+  }
+
+  /* LE SYSTÈME D'ONGLETS :
+     par défaut, chaque contenu est caché...           */
+  .tab-content {
+    display: none;
+  }
+
+  /* ...sauf celui qui a la classe « active ».
+     Le JavaScript (switchTab) change seulement cette classe. */
+  .tab-content.active {
+    display: block;
+  }
+
+  /* TITRE AVEC UNE LIGNE DE CHAQUE CÔTÉ (ex. ——— EVENTOS DA ABC ———)
+     Technique : une ligne horizontale passe derrière le texte,
+     et le texte a un fond blanc qui « cache » la ligne au milieu. */
+  .divisor-titulo {
+    text-align: center;
+    position: relative;      /* sert de repère pour la ligne en position absolute */
+    margin: 35px 0 20px 0;
+  }
+
+  /* La ligne : un pseudo-élément ::before (créé par le CSS, pas dans le HTML) */
+  .divisor-titulo::before {
+    content: "";             /* obligatoire pour afficher un ::before */
+    position: absolute;
+    top: 50%;                /* au milieu de la hauteur */
+    left: 0;
+    right: 0;                /* toute la largeur */
+    height: 1px;
+    background: #000;
+    z-index: 1;              /* couche du dessous */
+  }
+
+  /* Le texte, au-dessus de la ligne */
+  .divisor-titulo span {
+    background: #fff;        /* fond blanc : cache la ligne derrière le texte */
+    padding: 0 15px;         /* petit espace blanc à gauche et à droite du texte */
+    position: relative;
+    z-index: 2;              /* couche du dessus (2 > 1) */
+    font-family: 'Doublebass Regular', sans-serif;
+    font-size: 1.4rem;            /* mobile et tablette */
+    color: #000;
+  }
+
+  /* UNE CARTE D'ÉVÉNEMENT : CSS GRID avec 2 colonnes
+    - 1re colonne : 80px pour le badge jaune
+    - 2e colonne : le reste de l'espace pour les informations */
+  .evento-row {
+    display: grid;
+    grid-template-columns: 80px 2fr;
+    gap: 20px;
+    padding: 20px 0;
+    border-bottom: 1px dashed #ccc;   /* ligne en pointillés entre les cartes */
+    align-items: start;               /* tout commence en haut de la carte */
+  }
+
+  /* Badge jaune de la date : FLEXBOX en colonne, contenu centré */
+  .data-badge {
+    background: #ffd60a;
+    color: #000;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;    /* jour/mois au-dessus, jour de la semaine en dessous */
+    align-items: center;       /* centré horizontalement */
+    justify-content: center;   /* centré verticalement */
+    padding: 16px;
+    font-weight: bold;
+  }
+
+  .data-badge .dia-mes {
+    font-size: 1.4rem;
+    line-height: 1.2;
+  }
+
+  .data-badge .dia-semana {
+    font-size: 1rem;
+    margin-top: 4px;
+    text-transform: uppercase;   /* toujours en majuscules */
+  }
+
+  /* Informations de l'événement : empilées en colonne avec Flexbox */
+  .evento-info {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .evento-titulo {
+    font-size: 1.25rem;
+    font-weight: bold;
+    color: #03A63C;
+    margin: 0;
+  }
+
+  .abc-event .evento-titulo {
+    color: #03A63C;
+  }
+
+  .evento-organizador {
+    font-size: 0.95rem;
+    font-weight: bold;
+    color: #04370D;
+  }
+
+  .evento-descricao {
+    font-size: 0.95rem;
+    color: #333;
+    margin: 4px 0;
+  }
+
+  .evento-meta {
+    font-size: 0.9rem;
+    font-weight: bold;
+    color: #000;
+  }
+
+  /* Message affiché si la liste est vide ou si le chargement échoue */
+  .agenda-mensagem {
+    color: #666;
+    font-style: italic;
+    padding: 10px 0;
+  }
+
+  /* =========================================================
+    TABLETTE (à partir de 426 px)
+    @media (min-width: 426px) = « si l'écran mesure 426px OU PLUS ».
+    Ces règles s'ajoutent à la base et remplacent seulement
+    les propriétés écrites ici.
+     ========================================================= */
+  @media (min-width: 426px) {
+    .tab-btn {
+      font-size: 1rem;   /* 0.8rem → 1rem : il y a plus de place pour les onglets */
+    }
+  }
+
+  /* =========================================================
+    ORDINATEUR (à partir de 769 px)
+    Comme les règles de la tablette restent actives (426px OU PLUS),
+    on écrit ici seulement ce qui change en plus.
+     ========================================================= */
+  @media (min-width: 769px) {
+    .divisor-titulo span {
+      font-size: 1.8rem;   /* 1.4rem → 1.8rem : titres plus grands sur grand écran */
+    }
+  }
+
+  /* À SAVOIR POUR L'ORAL :
+    - Le reste de la mise en page s'adapte seul : max-width, Flexbox
+      et la colonne « 2fr » de la grille prennent la largeur disponible.
+     - Les media queries servent seulement à ajuster les tailles de texte. */
+</style>
+
+
+<script>
+// =====================================================================
+// 4. JAVASCRIPT — [CP 4]
+//
+// Vocabulaire de base :
+//   const       = une « constante » : une valeur qu'on ne réaffecte pas
+//   function    = un bloc de code réutilisable, qu'on appelle par son nom
+//   (a) => ...  = « fonction fléchée » : une façon courte d'écrire une fonction
+//   return      = la valeur que la fonction renvoie
+//   [ ]         = un tableau (une liste)   ex. ["a", "b"]
+//   { }         = un objet (des paires clé : valeur)   ex. { nom: "Ana" }
+//   DOM         = la représentation de la page HTML que le JS peut modifier
+// =====================================================================
+
+
+// =========================================================
+// ADRESSES DES DEUX FICHIERS CSV (Google Sheets publiés)
+// const : ces adresses ne changent pas pendant le programme
+// =========================================================
+const CSV_ABC = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRvm6U8oiWsjfzRCs9lR5G4O-me3mVl8Q6p0r_H6ZdaZLWul9B6MyYtFTphFry_UducYxWkoP2rjC9H/pub?gid=1425078290&single=true&output=csv";
+
+const CSV_OUTROS = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQwNWDEN5BwF9cw4TT67fWX8Pum_QSPmQQWERx4XjYcKzoaPT18z5Z63yaNzZ2f_NyOnFR9V8fNBrqY/pub?gid=1666069773&single=true&output=csv";
+
+
+// =========================================================
+// ONGLETS : affiche « Próximos » ou « Passados »
+// Appelée par onclick="switchTab('proximos')" dans le HTML.
+// tabName reçoit 'proximos' ou 'passados'.
+// =========================================================
+function switchTab(tabName) {
+  // querySelectorAll('.tab-btn') : trouve TOUS les éléments avec la classe tab-btn
+  // .forEach(btn => ...)        : répète l'action pour chaque élément trouvé
+  // classList.remove('active')  : retire la classe « active »
+  // → Étape 1 : on « éteint » tous les onglets et tous les contenus
+  document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+
+  // → Étape 2 : on « allume » seulement l'onglet choisi
+  // ===  : compare si deux valeurs sont exactement égales
+  // querySelector (sans « All ») : trouve le PREMIER élément correspondant
+  // "button[onclick*='proximos']" : le bouton dont l'attribut onclick CONTIENT 'proximos'
+  // getElementById('...')        : trouve l'élément qui a cet id
+  // classList.add('active')      : ajoute la classe → le CSS l'affiche (display: block)
+  if (tabName === 'proximos') {
+    document.querySelector("button[onclick*='proximos']").classList.add('active');
+    document.getElementById('conteudo-proximos').classList.add('active');
+  } else {
+    document.querySelector("button[onclick*='passados']").classList.add('active');
+    document.getElementById('conteudo-passados').classList.add('active');
+  }
+}
+
+
+// =========================================================
+// DATE : transforme le texte "05/12/2026" en informations utiles
+// Entrée  : dataStr = "05/12/2026"
+// Sortie  : { diaMes: "05/12", semana: "SÁB.", timestamp: 1796... }
+// =========================================================
+function extrairDetalhesData(dataStr) {
+  // !dataStr = « si dataStr est vide ». On renvoie des valeurs par défaut
+  // au lieu de provoquer une erreur.
+  if (!dataStr) return { diaMes: "--/--", semana: "---", timestamp: 0 };
+
+  // trim()     : enlève les espaces au début et à la fin
+  // split('/') : coupe le texte à chaque « / »
+  // "05/12/2026" → ["05", "12", "2026"]   (partes[0] = jour, [1] = mois, [2] = année)
+  const partes = dataStr.trim().split('/');
+
+  // .length = nombre d'éléments du tableau. Moins de 3 = date mal écrite.
+  if (partes.length < 3) return { diaMes: dataStr, semana: "---", timestamp: 0 };
+
+  // new Date(année, mois, jour) crée un objet Date.
+  // ATTENTION : en JavaScript, les mois commencent à 0 (janvier = 0),
+  // c'est pourquoi on fait « partes[1] - 1 ».
+  const dataObj = new Date(partes[2], partes[1] - 1, partes[0]);
+
+  // getDay() renvoie un numéro : 0 = dimanche, 1 = lundi ... 6 = samedi.
+  // On utilise ce numéro comme position dans le tableau ci-dessous.
+  const diasSemana = ["DOM.", "SEG.", "TER.", "QUA.", "QUI.", "SEX.", "SÁB."];
+
+  return {
+    // `${...}` : « template string », insère des valeurs dans un texte
+    diaMes: `${partes[0]}/${partes[1]}`,
+    // || "---" : si le résultat est vide, on met "---"
+    semana: diasSemana[dataObj.getDay()] || "---",
+    // getTime() : la date en millisecondes depuis 1970.
+    // Un nombre est facile à comparer (plus grand = plus tard).
+    timestamp: dataObj.getTime()
+  };
+}
+
+
+// =========================================================
+// SÉCURITÉ : crée un élément HTML qui contient du texte
+// Exemple : criarElemento("h4", "evento-titulo", "Clube do Livro")
+//           → <h4 class="evento-titulo">Clube do Livro</h4>
+//
+// POURQUOI textContent et pas innerHTML ?
+//   innerHTML   interprète le texte comme du CODE HTML.
+//   textContent insère toujours du TEXTE simple.
+//   Les données viennent d'un tableau rempli par d'autres personnes :
+//   si quelqu'un écrit une balise <script> dans une description,
+//   avec textContent ce code s'affiche comme du texte
+//   et ne s'exécute pas. C'est la protection contre la faille XSS.
+// =========================================================
+function criarElemento(tag, classe, texto) {
+  const elemento = document.createElement(tag);   // crée la balise (ex. <h4>) en mémoire
+  elemento.className = classe;                    // ajoute la classe CSS
+  elemento.textContent = texto || "";             // ajoute le texte (ou rien si vide)
+  return elemento;                                // renvoie l'élément créé
+}
+
+
+// =========================================================
+// CARTE : construit la carte complète d'un événement
+// Résultat (structure HTML créée par le JS) :
+//   <div class="evento-row abc-event">
+//     <div class="data-badge"> jour/mois + jour de la semaine </div>
+//     <div class="evento-info"> titre, organisateur, description, heure • lieu </div>
+//   </div>
+// =========================================================
+function criarCard(infoData, nomeEv, organizadorEv, descricaoEv, horaEv, localEv, isAbc) {
+  // Le conteneur de la carte
+  const card = criarElemento("div", "evento-row");
+
+  // isAbc vaut true (vrai) pour les événements de l'ABC :
+  // on ajoute alors une classe en plus
+  if (isAbc) card.classList.add("abc-event");
+
+  // Le badge jaune.
+  // append(...) : place les éléments À L'INTÉRIEUR du badge, dans l'ordre
+  const badge = criarElemento("div", "data-badge");
+  badge.append(
+    criarElemento("div", "dia-mes", infoData.diaMes),
+    criarElemento("div", "dia-semana", infoData.semana)
+  );
+
+  // Le bloc d'informations
+  const info = criarElemento("div", "evento-info");
+  info.append(
+    criarElemento("h4", "evento-titulo", nomeEv),
+    criarElemento("div", "evento-organizador", organizadorEv),
+    criarElemento("p", "evento-descricao", descricaoEv),
+    criarElemento("div", "evento-meta", `${horaEv || ""} • ${localEv || ""}`)
+  );
+
+  // On met le badge et les informations dans la carte, puis on la renvoie
+  card.append(badge, info);
+  return card;
+}
+
+
+// =========================================================
+// AFFICHAGE : place une liste de cartes dans une boîte de la page
+// container : la boîte (ex. <div id="abc-proximos-list">)
+// cards     : le tableau de cartes à afficher
+// mensagem  : le texte à afficher si le tableau est vide
+// =========================================================
+function mostrarLista(container, cards, mensagem) {
+  // Vide la boîte avant de la remplir (évite les doublons)
+  container.textContent = "";
+
+  if (cards.length === 0) {
+    // Aucun événement : on affiche le message
+    container.append(criarElemento("p", "agenda-mensagem", mensagem));
+  } else {
+    // ...cards (« spread ») : « déplie » le tableau.
+    // append(...[carte1, carte2]) revient à écrire append(carte1, carte2)
+    container.append(...cards);
+  }
+}
+
+
+// =========================================================
+// TRAITEMENT : LE CŒUR DE L'AGENDA
+// Reçoit les lignes du tableau Google Sheets, les trie,
+// les sépare entre « à venir » et « passés », puis les affiche.
+//
+// linhasArr : tableau de lignes, chaque ligne est un tableau de colonnes
+//   ex. [ ["19/12/2026", "09:30", "ABC Toulouse", "Projeto Dandara", "Salle...", "..."], ... ]
+// =========================================================
+function processarEExibir(linhasArr, containerProximosId, containerPassadosId, isAbc) {
+  // On récupère les deux boîtes de la page grâce à leur id
+  const containerProximos = document.getElementById(containerProximosId);
+  const containerPassados = document.getElementById(containerPassadosId);
+
+  // 1. RETIRER L'EN-TÊTE
+  // linhasArr[0][0] = première case de la première ligne.
+  // parseInt() essaie de la transformer en nombre :
+  //   "05/12/2026" → 5 (un nombre)   |   "Data" → NaN (« Not a Number »)
+  // isNaN(...) vaut true si ce n'est PAS un nombre → c'est l'en-tête.
+  // shift() retire le premier élément du tableau.
+  if (linhasArr.length > 0 && isNaN(parseInt(linhasArr[0][0]))) {
+    linhasArr.shift();
+  }
+
+  // 2. DATE D'AUJOURD'HUI À MINUIT
+  // new Date() = maintenant. setHours(0,0,0,0) = minuit (0h00).
+  // Ainsi, un événement d'aujourd'hui reste « à venir » toute la journée.
+  const hoje = new Date();
+  hoje.setHours(0, 0, 0, 0);
+
+  // Deux tableaux vides, qu'on va remplir avec les cartes
+  const cardsProximos = [];
+  const cardsPassados = [];
+
+  // 3. TRI PAR DATE (du plus ancien au plus récent)
+  // sort() compare les lignes deux par deux (a et b).
+  // a - b : si le résultat est négatif, a passe avant b.
+  // On compare les timestamps (nombres) calculés à partir de la date.
+  linhasArr.sort((a, b) => extrairDetalhesData(a[0]).timestamp - extrairDetalhesData(b[0]).timestamp);
+
+  // 4. POUR CHAQUE LIGNE DU TABLEAU
+  linhasArr.forEach(linha => {
+    // On lit les colonnes par leur POSITION (0 = 1re colonne).
+    // Cet ordre doit être le même que dans l'onglet publié du Google Sheets.
+    const dataEv = linha[0];
+    const horaEv = linha[1];
+    const organizadorEv = linha[2];
+    const nomeEv = linha[3];
+    const localEv = linha[4];
+    const descricaoEv = linha[5];
+
+    // Pas de nom d'événement → on ignore cette ligne.
+    // Dans un forEach, « return » passe directement à la ligne suivante.
+    if (!nomeEv || nomeEv.trim() === "") return;
+
+    // On prépare la date et on construit la carte
+    const infoData = extrairDetalhesData(dataEv);
+    const card = criarCard(infoData, nomeEv, organizadorEv, descricaoEv, horaEv, localEv, isAbc);
+
+    // 5. À VENIR OU PASSÉ ?
+    // >= : « plus grand ou égal »
+    // push()    : ajoute à la FIN du tableau
+    //             → les événements à venir restent du plus proche au plus lointain
+    // unshift() : ajoute au DÉBUT du tableau
+    //             → l'ordre s'inverse : le passé le plus récent apparaît en premier
+    if (infoData.timestamp >= hoje.getTime()) {
+      cardsProximos.push(card);
+    } else {
+      cardsPassados.unshift(card);
+    }
+  });
+
+  // 6. AFFICHAGE DANS LA PAGE
+  mostrarLista(containerProximos, cardsProximos, "Nenhum evento agendado.");
+  mostrarLista(containerPassados, cardsPassados, "Nenhum evento registrado.");
+}
+
+
+// =========================================================
+// CHARGEMENT : télécharge et lit un fichier CSV avec PapaParse
+// On l'appelle deux fois : pour le tableau de l'ABC et pour « Outros ».
+//
+// Le chargement est ASYNCHRONE : le fichier arrive après quelques
+// instants, sans bloquer la page. Quand il arrive, PapaParse appelle
+// automatiquement « complete » (succès) ou « error » (échec).
+// Ces fonctions appelées plus tard s'appellent des « callbacks ».
+// =========================================================
+function carregarPlanilha(url, containerProximosId, containerPassadosId, isAbc) {
+  Papa.parse(url, {
+    download: true,        // télécharge le fichier depuis l'adresse (url)
+    header: false,         // chaque ligne devient un tableau de colonnes [0, 1, 2...]
+    skipEmptyLines: true,  // ignore les lignes vides du tableau
+
+    // SUCCÈS : resultado.data contient toutes les lignes du CSV
+    complete: function (resultado) {
+      processarEExibir(resultado.data, containerProximosId, containerPassadosId, isAbc);
+    },
+
+    // ÉCHEC (fichier indisponible, pas de connexion...) :
+    // - console.error : message pour le développeur (outils F12 → Console)
+    // - mostrarLista  : message visible pour le visiteur, au lieu d'une page vide
+    error: function (erro) {
+      console.error("Erreur de chargement du CSV :", erro);
+      const mensagem = "Não foi possível carregar a agenda. Tente novamente mais tarde.";
+      mostrarLista(document.getElementById(containerProximosId), [], mensagem);
+      mostrarLista(document.getElementById(containerPassadosId), [], mensagem);
+    }
+  });
+}
+
+
+// =========================================================
+// DÉMARRAGE
+// addEventListener("DOMContentLoaded", ...) : attend que tout le HTML
+// soit chargé. Sinon, le JS pourrait chercher les boîtes
+// (getElementById) avant qu'elles existent.
+// =========================================================
+document.addEventListener("DOMContentLoaded", function () {
+  //               fichier      boîte « à venir »       boîte « passés »       événements ABC ?
+  carregarPlanilha(CSV_ABC,    'abc-proximos-list',    'abc-passados-list',    true);
+  carregarPlanilha(CSV_OUTROS, 'outros-proximos-list', 'outros-passados-list', false);
+});
+</script>
