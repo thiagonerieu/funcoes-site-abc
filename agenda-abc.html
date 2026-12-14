@@ -1,199 +1,206 @@
 <div class="agenda-wrapper">
+    <div class="tabs-agenda" role="tablist" aria-label="Agenda">
+        <button type="button" class="tab-btn active" id="tab-proximos" role="tab"
+                aria-selected="true" aria-controls="conteudo-proximos">Próximos eventos</button>
+        <button type="button" class="tab-btn" id="tab-passados" role="tab"
+                aria-selected="false" aria-controls="conteudo-passados" tabindex="-1">Eventos passados</button>
+    </div>
 
-  <div class="tabs-agenda">
-    <button class="tab-btn active" onclick="switchTab('proximos')">Próximos eventos</button>
-    <button class="tab-btn" onclick="switchTab('passados')">Eventos passados</button>
-  </div>
+    <div id="conteudo-proximos" class="tab-content active" role="tabpanel" aria-labelledby="tab-proximos">
+        <div class="divisor-titulo"><span>EVENTOS DA ABC</span></div>
+        <div id="abc-proximos-list"></div>
 
-  <div id="conteudo-proximos" class="tab-content active">
-    <div class="divisor-titulo"><span>EVENTOS DA ABC</span></div>
-    <div id="abc-proximos-list"></div>
+        <div class="divisor-titulo"><span>OUTROS EVENTOS</span></div>
+        <div id="outros-proximos-list"></div>
+    </div>
 
-    <div class="divisor-titulo"><span>OUTROS EVENTOS</span></div>
-    <div id="outros-proximos-list"></div>
-  </div>
+    <div id="conteudo-passados" class="tab-content" role="tabpanel" aria-labelledby="tab-passados" hidden>
+        <div class="divisor-titulo"><span>EVENTOS DA ABC PASSADOS</span></div>
+        <div id="abc-passados-list"></div>
 
-  <div id="conteudo-passados" class="tab-content">
-    <div class="divisor-titulo"><span>EVENTOS DA ABC PASSADOS</span></div>
-    <div id="abc-passados-list"></div>
-
-    <div class="divisor-titulo"><span>OUTROS EVENTOS PASSADOS</span></div>
-    <div id="outros-passados-list"></div>
-  </div>
+        <div class="divisor-titulo"><span>OUTROS EVENTOS PASSADOS</span></div>
+        <div id="outros-passados-list"></div>
+    </div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 
 <style>
-  /* =========================================================
-    BASE = MOBILE (jusqu'à 425px)
-     ========================================================= */
-  .agenda-wrapper {
-    font-family: 'Montserrat', sans-serif;
-    max-width: 1024px;
-    margin: 0 auto;
-    padding: 10px;
-  }
+/* =========================================================
+BASE = MOBILE (jusqu'à 425px)
+    ========================================================= */
+.agenda-wrapper {
+font-family: 'Montserrat', sans-serif;
+max-width: 1024px;
+margin: 0 auto;
+padding: 10px;
+}
 
-  .tabs-agenda {
-    display: flex;
-    gap: 2px;
-    border-bottom: 1px solid #04370D;
-    margin-bottom: 30px;
-  }
+.tabs-agenda {
+display: flex;
+gap: 2px;
+border-bottom: 1px solid #04370D;
+margin-bottom: 30px;
+}
 
-  .tab-btn {
-    padding: 10px 20px;
-    border: 1px solid #04370D;
-    border-bottom: 0px;
-    background: white;
-    color: #04370D;
-    font-weight: bold;
-    font-size: 0.8rem;            /* mobile */
-    border-radius: 8px 8px 0 0;
-    cursor: pointer;
-  }
+.tab-btn {
+padding: 10px 20px;
+border: 1px solid #04370D;
+border-bottom: 0px;
+background: white;
+color: #04370D;
+font-weight: bold;
+font-size: 0.8rem;            /* mobile */
+border-radius: 8px 8px 0 0;
+cursor: pointer;
+}
 
-  .tab-btn.active {
-    background: #04370D;
-    color: white;
-  }
+.tab-btn.active {
+background: #04370D;
+color: white;
+}
 
-  .tab-btn:hover {
-    background: #E0EFE0;
-    color: black;
-  }
+.tab-btn:hover {
+background: #E0EFE0;
+color: black;
+}
 
-  .tab-btn.active:hover {
-    background: #04370D;
-    color: white;
-  }
+.tab-btn.active:hover {
+background: #04370D;
+color: white;
+}
 
-  .tab-content {
-    display: none;
-  }
+/* Focus visible pour la navigation au clavier (accessibilité) */
+.tab-btn:focus-visible {
+outline: 3px solid #F2CB05;
+outline-offset: 2px;
+}
 
-  .tab-content.active {
-    display: block;
-  }
+.tab-content {
+display: none;
+}
 
-  .divisor-titulo {
-    text-align: center;
-    position: relative;
-    margin: 35px 0 20px 0;
-  }
+.tab-content.active {
+display: block;
+}
 
-  .divisor-titulo::before {
-    content: "";
-    position: absolute;
-    top: 50%;
-    left: 0;
-    right: 0;
-    height: 1px;
-    background: #000;
-    z-index: 1;
-  }
+.divisor-titulo {
+text-align: center;
+position: relative;
+margin: 35px 0 20px 0;
+}
 
-  .divisor-titulo span {
-    background: #fff;
-    padding: 0 15px;
-    position: relative;
-    z-index: 2;
-    font-family: 'Doublebass Regular', sans-serif;
-    font-size: 1.4rem;            /* mobile et tablette */
-    color: #000;
-  }
+.divisor-titulo::before {
+content: "";
+position: absolute;
+top: 50%;
+left: 0;
+right: 0;
+height: 1px;
+background: #000;
+z-index: 1;
+}
 
-  .evento-row {
-    display: grid;
-    grid-template-columns: 80px 2fr;
-    gap: 20px;
-    padding: 20px 0;
-    border-bottom: 1px dashed #ccc;
-    align-items: start;
-  }
+.divisor-titulo span {
+background: #fff;
+padding: 0 15px;
+position: relative;
+z-index: 2;
+font-family: 'Doublebass Regular', sans-serif;
+font-size: 1.4rem;            /* mobile et tablette */
+color: #000;
+}
 
-  .data-badge {
-    background: #ffd60a;
-    color: #000;
-    border-radius: 10px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 16px;
-    font-weight: bold;
-  }
+.evento-row {
+display: grid;
+grid-template-columns: 80px 2fr;
+gap: 20px;
+padding: 20px 0;
+border-bottom: 1px dashed #ccc;
+align-items: start;
+}
 
-  .data-badge .dia-mes {
-    font-size: 1.4rem;
-    line-height: 1.2;
-  }
+.data-badge {
+background: #ffd60a;
+color: #000;
+border-radius: 10px;
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+padding: 16px;
+font-weight: bold;
+}
 
-  .data-badge .dia-semana {
-    font-size: 1rem;
-    margin-top: 4px;
-    text-transform: uppercase;
-  }
+.data-badge .dia-mes {
+font-size: 1.4rem;
+line-height: 1.2;
+}
 
-  .evento-info {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
+.data-badge .dia-semana {
+font-size: 1rem;
+margin-top: 4px;
+text-transform: uppercase;
+}
 
-  .evento-titulo {
-    font-size: 1.25rem;
-    font-weight: bold;
+.evento-info {
+display: flex;
+flex-direction: column;
+gap: 8px;
+}
+
+.evento-titulo {
+font-size: 1.25rem;
+font-weight: bold;
+color: #03A63C;
+margin: 0;
+}
+
+.abc-event .evento-titulo {
     color: #03A63C;
-    margin: 0;
-  }
+}
 
-  .abc-event .evento-titulo {
-    color: #03A63C;
-  }
-
-  .evento-organizador {
+.evento-organizador {
     font-size: 0.95rem;
     font-weight: bold;
     color: #04370D;
-  }
+}
 
-  .evento-descricao {
+.evento-descricao {
     font-size: 0.95rem;
     color: #333;
     margin: 4px 0;
-  }
+}
 
-  .evento-meta {
+.evento-meta {
     font-size: 0.9rem;
     font-weight: bold;
     color: #000;
-  }
+}
 
-  .agenda-mensagem {
+.agenda-mensagem {
     color: #666;
     font-style: italic;
     padding: 10px 0;
-  }
+}
 
-  /* =========================================================
+/* =========================================================
     TABLETTE (à partir de 426 px)
-     ========================================================= */
-  @media (min-width: 426px) {
+    ========================================================= */
+@media (min-width: 426px) {
     .tab-btn {
-      font-size: 1rem;
+    font-size: 1rem;
     }
-  }
+}
 
-  /* =========================================================
+/* =========================================================
     ORDINATEUR (à partir de 769 px)
-     ========================================================= */
-  @media (min-width: 769px) {
+    ========================================================= */
+@media (min-width: 769px) {
     .divisor-titulo span {
-      font-size: 1.8rem;
+    font-size: 1.8rem;
     }
-  }
+}
 </style>
 
 <script>
@@ -201,136 +208,156 @@ const CSV_ABC = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRvm6U8oiWsjfzR
 
 const CSV_OUTROS = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQwNWDEN5BwF9cw4TT67fWX8Pum_QSPmQQWERx4XjYcKzoaPT18z5Z63yaNzZ2f_NyOnFR9V8fNBrqY/pub?gid=1666069773&single=true&output=csv";
 
-function switchTab(tabName) {
-  document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
-  document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+// Onglets accessibles : addEventListener + attributs ARIA (aucun JavaScript dans le HTML)
+function ativarAba(abaAtiva, abas) {
+    abas.forEach(aba => {
+        const ativa = aba === abaAtiva;
+        const painel = document.getElementById(aba.getAttribute('aria-controls'));
 
-  if (tabName === 'proximos') {
-    document.querySelector("button[onclick*='proximos']").classList.add('active');
-    document.getElementById('conteudo-proximos').classList.add('active');
-  } else {
-    document.querySelector("button[onclick*='passados']").classList.add('active');
-    document.getElementById('conteudo-passados').classList.add('active');
-  }
+        aba.classList.toggle('active', ativa);
+        aba.setAttribute('aria-selected', ativa ? 'true' : 'false');
+        aba.tabIndex = ativa ? 0 : -1;          // seul l'onglet actif reçoit le focus avec Tab
+
+        painel.classList.toggle('active', ativa);
+        painel.hidden = !ativa;                 // le panneau inactif est caché aussi pour les lecteurs d'écran
+    });
+}
+
+function iniciarAbas() {
+    const abas = Array.from(document.querySelectorAll('.tabs-agenda [role="tab"]'));
+
+    abas.forEach((aba, indice) => {
+        aba.addEventListener('click', () => ativarAba(aba, abas));
+
+        // Flèches gauche / droite pour passer d'un onglet à l'autre
+        aba.addEventListener('keydown', (evento) => {
+        if (evento.key !== 'ArrowRight' && evento.key !== 'ArrowLeft') return;
+        const passo = evento.key === 'ArrowRight' ? 1 : -1;
+        const proxima = abas[(indice + passo + abas.length) % abas.length];
+        ativarAba(proxima, abas);
+        proxima.focus();
+        });
+    });
 }
 
 function extrairDetalhesData(dataStr) {
-  if (!dataStr) return { diaMes: "--/--", semana: "---", timestamp: 0 };
+    if (!dataStr) return { diaMes: "--/--", semana: "---", timestamp: 0 };
 
-  const partes = dataStr.trim().split('/');
-  if (partes.length < 3) return { diaMes: dataStr, semana: "---", timestamp: 0 };
+    const partes = dataStr.trim().split('/');
+    if (partes.length < 3) return { diaMes: dataStr, semana: "---", timestamp: 0 };
 
-  const dataObj = new Date(partes[2], partes[1] - 1, partes[0]);
+    const dataObj = new Date(partes[2], partes[1] - 1, partes[0]);
 
-  const diasSemana = ["DOM.", "SEG.", "TER.", "QUA.", "QUI.", "SEX.", "SÁB."];
+    const diasSemana = ["DOM.", "SEG.", "TER.", "QUA.", "QUI.", "SEX.", "SÁB."];
 
-  return {
-    diaMes: `${partes[0]}/${partes[1]}`,
-    semana: diasSemana[dataObj.getDay()] || "---",
-    timestamp: dataObj.getTime()
-  };
+    return {
+        diaMes: `${partes[0]}/${partes[1]}`,
+        semana: diasSemana[dataObj.getDay()] || "---",
+        timestamp: dataObj.getTime()
+    };
 }
 
 function criarElemento(tag, classe, texto) {
-  const elemento = document.createElement(tag);
-  elemento.className = classe;
-  elemento.textContent = texto || "";
-  return elemento;
+    const elemento = document.createElement(tag);
+    elemento.className = classe;
+    elemento.textContent = texto || "";
+    return elemento;
 }
 
 function criarCard(infoData, nomeEv, organizadorEv, descricaoEv, horaEv, localEv, isAbc) {
-  const card = criarElemento("div", "evento-row");
-  if (isAbc) card.classList.add("abc-event");
+    const card = criarElemento("div", "evento-row");
+    if (isAbc) card.classList.add("abc-event");
 
-  const badge = criarElemento("div", "data-badge");
-  badge.append(
-    criarElemento("div", "dia-mes", infoData.diaMes),
-    criarElemento("div", "dia-semana", infoData.semana)
-  );
+    const badge = criarElemento("div", "data-badge");
+    badge.append(
+        criarElemento("div", "dia-mes", infoData.diaMes),
+        criarElemento("div", "dia-semana", infoData.semana)
+    );
 
-  const info = criarElemento("div", "evento-info");
-  info.append(
-    criarElemento("h4", "evento-titulo", nomeEv),
-    criarElemento("div", "evento-organizador", organizadorEv),
-    criarElemento("p", "evento-descricao", descricaoEv),
-    criarElemento("div", "evento-meta", `${horaEv || ""} • ${localEv || ""}`)
-  );
+    const info = criarElemento("div", "evento-info");
+    info.append(
+        criarElemento("h4", "evento-titulo", nomeEv),
+        criarElemento("div", "evento-organizador", organizadorEv),
+        criarElemento("p", "evento-descricao", descricaoEv),
+        criarElemento("div", "evento-meta", `${horaEv || ""} • ${localEv || ""}`)
+    );
 
-  card.append(badge, info);
-  return card;
+    card.append(badge, info);
+    return card;
 }
 
 function mostrarLista(container, cards, mensagem) {
-  container.textContent = "";
+    container.textContent = "";
 
-  if (cards.length === 0) {
-    container.append(criarElemento("p", "agenda-mensagem", mensagem));
-  } else {
-    container.append(...cards);
-  }
+    if (cards.length === 0) {
+        container.append(criarElemento("p", "agenda-mensagem", mensagem));
+    } else {
+        container.append(...cards);
+    }
 }
 
 function processarEExibir(linhasArr, containerProximosId, containerPassadosId, isAbc) {
-  const containerProximos = document.getElementById(containerProximosId);
-  const containerPassados = document.getElementById(containerPassadosId);
+    const containerProximos = document.getElementById(containerProximosId);
+    const containerPassados = document.getElementById(containerPassadosId);
 
-  if (linhasArr.length > 0 && isNaN(parseInt(linhasArr[0][0]))) {
-    linhasArr.shift();
-  }
-
-  const hoje = new Date();
-  hoje.setHours(0, 0, 0, 0);
-
-  const cardsProximos = [];
-  const cardsPassados = [];
-
-  linhasArr.sort((a, b) => extrairDetalhesData(a[0]).timestamp - extrairDetalhesData(b[0]).timestamp);
-
-  linhasArr.forEach(linha => {
-    const dataEv = linha[0];
-    const horaEv = linha[1];
-    const organizadorEv = linha[2];
-    const nomeEv = linha[3];
-    const localEv = linha[4];
-    const descricaoEv = linha[5];
-
-    if (!nomeEv || nomeEv.trim() === "") return;
-
-    const infoData = extrairDetalhesData(dataEv);
-    const card = criarCard(infoData, nomeEv, organizadorEv, descricaoEv, horaEv, localEv, isAbc);
-
-    if (infoData.timestamp >= hoje.getTime()) {
-      cardsProximos.push(card);
-    } else {
-      cardsPassados.unshift(card);
+    if (linhasArr.length > 0 && isNaN(parseInt(linhasArr[0][0]))) {
+        linhasArr.shift();
     }
-  });
 
-  mostrarLista(containerProximos, cardsProximos, "Nenhum evento agendado.");
-  mostrarLista(containerPassados, cardsPassados, "Nenhum evento registrado.");
+    const hoje = new Date();
+    hoje.setHours(0, 0, 0, 0);
+
+    const cardsProximos = [];
+    const cardsPassados = [];
+
+    linhasArr.sort((a, b) => extrairDetalhesData(a[0]).timestamp - extrairDetalhesData(b[0]).timestamp);
+
+    linhasArr.forEach(linha => {
+        const dataEv = linha[0];
+        const horaEv = linha[1];
+        const organizadorEv = linha[2];
+        const nomeEv = linha[3];
+        const localEv = linha[4];
+        const descricaoEv = linha[5];
+
+        if (!nomeEv || nomeEv.trim() === "") return;
+
+        const infoData = extrairDetalhesData(dataEv);
+        const card = criarCard(infoData, nomeEv, organizadorEv, descricaoEv, horaEv, localEv, isAbc);
+
+        if (infoData.timestamp >= hoje.getTime()) {
+            cardsProximos.push(card);
+        } else {
+            cardsPassados.unshift(card);
+        }
+    });
+
+    mostrarLista(containerProximos, cardsProximos, "Nenhum evento agendado.");
+    mostrarLista(containerPassados, cardsPassados, "Nenhum evento registrado.");
 }
 
 function carregarPlanilha(url, containerProximosId, containerPassadosId, isAbc) {
-  Papa.parse(url, {
-    download: true,
-    header: false,
-    skipEmptyLines: true,
+    Papa.parse(url, {
+        download: true,
+        header: false,
+        skipEmptyLines: true,
 
-    complete: function (resultado) {
-      processarEExibir(resultado.data, containerProximosId, containerPassadosId, isAbc);
-    },
+        complete: function (resultado) {
+            processarEExibir(resultado.data, containerProximosId, containerPassadosId, isAbc);
+        },
 
-    error: function (erro) {
-      console.error("Erreur de chargement du CSV :", erro);
-      const mensagem = "Não foi possível carregar a agenda. Tente novamente mais tarde.";
-      mostrarLista(document.getElementById(containerProximosId), [], mensagem);
-      mostrarLista(document.getElementById(containerPassadosId), [], mensagem);
-    }
-  });
+        error: function (erro) {
+            console.error("Erreur de chargement du CSV :", erro);
+            const mensagem = "Não foi possível carregar a agenda. Tente novamente mais tarde.";
+            mostrarLista(document.getElementById(containerProximosId), [], mensagem);
+            mostrarLista(document.getElementById(containerPassadosId), [], mensagem);
+        }
+    });
 }
 
 document.addEventListener("DOMContentLoaded", function () {
-  carregarPlanilha(CSV_ABC, 'abc-proximos-list', 'abc-passados-list', true);
-  carregarPlanilha(CSV_OUTROS, 'outros-proximos-list', 'outros-passados-list', false);
+    iniciarAbas();
+    carregarPlanilha(CSV_ABC, 'abc-proximos-list', 'abc-passados-list', true);
+    carregarPlanilha(CSV_OUTROS, 'outros-proximos-list', 'outros-passados-list', false);
 });
 </script>
